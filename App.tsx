@@ -1,118 +1,139 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import React from 'react';
-import type {PropsWithChildren} from 'react';
+import React, {useRef, useCallback} from 'react';
 import {
   SafeAreaView,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  useColorScheme,
   View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
 } from 'react-native';
+import {WebView, WebViewMessageEvent} from 'react-native-webview';
 
-import {
-  Colors,
-  DebugInstructions,
-  Header,
-  LearnMoreLinks,
-  ReloadInstructions,
-} from 'react-native/Libraries/NewAppScreen';
+const htmlContent = `
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RN WebView Bridge</title>
+    <style>
+      body { font-family: sans-serif; background: #fafafa; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+      h1 { color: #222; margin-bottom: 20px; }
+      button {
+        background-color: #6200ee;
+        color: white;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 25px;
+        font-size: 16px;
+        cursor: pointer;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      }
+      button:active { opacity: 0.8; }
+    </style>
+  </head>
+  <body>
+    <h1>Web → Native</h1>
+    <button onclick="send()">Send to Native</button>
+    <script>
+      function send() {
+        const payload = { type: 'paymentComplete', amount: 100, ts: Date.now() };
+        window.ReactNativeWebView.postMessage(JSON.stringify(payload));
+      }
 
-type SectionProps = PropsWithChildren<{
-  title: string;
-}>;
+      window.onNativeMessage = function(message) {
+        alert("From Native: " + message);
+      }
+    </script>
+  </body>
+</html>
+`;
 
-function Section({children, title}: SectionProps): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
-  return (
-    <View style={styles.sectionContainer}>
-      <Text
-        style={[
-          styles.sectionTitle,
-          {
-            color: isDarkMode ? Colors.white : Colors.black,
-          },
-        ]}>
-        {title}
-      </Text>
-      <Text
-        style={[
-          styles.sectionDescription,
-          {
-            color: isDarkMode ? Colors.light : Colors.dark,
-          },
-        ]}>
-        {children}
-      </Text>
-    </View>
-  );
-}
+export default function App(): JSX.Element {
+  const webRef = useRef<WebView>(null);
 
-function App(): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
+  const onMessage = useCallback((event: WebViewMessageEvent) => {
+    try {
+      const data = JSON.parse(event.nativeEvent.data);
+      Alert.alert('From WebView', JSON.stringify(data, null, 2));
 
-  const backgroundStyle = {
-    backgroundColor: isDarkMode ? Colors.darker : Colors.lighter,
+      const replyScript = `
+        window.onNativeMessage && window.onNativeMessage('Received: ${JSON.stringify(
+          data,
+        )}');
+        true;
+      `;
+      webRef.current?.injectJavaScript(replyScript);
+    } catch (error) {
+      console.warn('Invalid JSON from WebView', error);
+    }
+  }, []);
+
+  const sendToWeb = () => {
+    const message = 'Hello from RN at ' + new Date().toLocaleTimeString();
+    const script = `
+      window.onNativeMessage && window.onNativeMessage(${JSON.stringify(
+        message,
+      )});
+      true;
+    `;
+    webRef.current?.injectJavaScript(script);
   };
 
   return (
-    <SafeAreaView style={backgroundStyle}>
-      <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={backgroundStyle.backgroundColor}
-      />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={backgroundStyle}>
-        <Header />
-        <View
-          style={{
-            backgroundColor: isDarkMode ? Colors.black : Colors.white,
-          }}>
-          <Section title="Step One">
-            Edit <Text style={styles.highlight}>App.tsx</Text> to change this
-            screen and then come back to see your edits.
-          </Section>
-          <Section title="See Your Changes">
-            <ReloadInstructions />
-          </Section>
-          <Section title="Debug">
-            <DebugInstructions />
-          </Section>
-          <Section title="Learn More">
-            Read the docs to discover what to do next:
-          </Section>
-          <LearnMoreLinks />
-        </View>
-      </ScrollView>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.card}>
+        <Text style={styles.title}>React Native ↔ WebView</Text>
+        <TouchableOpacity style={styles.nativeButton} onPress={sendToWeb}>
+          <Text style={styles.nativeButtonText}>Send Native → Web</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.webviewWrapper}>
+        <WebView
+          ref={webRef}
+          source={{html: htmlContent}}
+          onMessage={onMessage}
+          originWhitelist={['*']}
+          style={styles.webview}
+        />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionContainer: {
-    marginTop: 32,
-    paddingHorizontal: 24,
+  container: {flex: 1, backgroundColor: '#f2f2f2', padding: 16},
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 3,
   },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '600',
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 12,
+    color: '#333',
+    textAlign: 'center',
   },
-  sectionDescription: {
-    marginTop: 8,
-    fontSize: 18,
-    fontWeight: '400',
+  nativeButton: {
+    backgroundColor: '#6200ee',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 25,
+    alignSelf: 'center',
   },
-  highlight: {
-    fontWeight: '700',
+  nativeButtonText: {color: '#fff', fontSize: 16, fontWeight: '600'},
+  webviewWrapper: {
+    flex: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#fff',
   },
+  webview: {flex: 1},
 });
-
-export default App;
