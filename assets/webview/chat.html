@@ -1,0 +1,100 @@
+<!-- <!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RN WebView Bridge</title>
+    <style>
+      body { font-family: sans-serif; background: #fafafa; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+      h1 { color: #222; margin-bottom: 20px; }
+      button {
+        background-color: #6200ee;
+        color: white;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 25px;
+        font-size: 16px;
+        cursor: pointer;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      }
+      button:active { opacity: 0.8; }
+    </style>
+  </head>
+  <body>
+    <h1>Web ↔ Native</h1>
+    <button onclick="sendMessageToApp()">Send Web → App</button>
+
+    <script>
+      function sendMessageToApp() {
+        const payload = { type: 'paymentComplete', amount: 100, ts: Date.now() };
+        window.ReactNativeWebView.postMessage(JSON.stringify(payload));
+      }
+
+      window.handleMessageFromApp = function(message) {
+        try {
+          const data = JSON.parse(message);
+          if (data.type === 'greeting') {
+            alert("👋 Greeting from App: " + data.payload);
+          } else if (data.type === 'ack') {
+            alert("✅ Acknowledgement from App: " + data.payload);
+          } else if (data.type === 'updateUI') {
+            document.body.style.background = data.payload.color;
+          }
+        } catch(e) {
+          console.error("Invalid JSON from App", e);
+        }
+      }
+    </script>
+  </body>
+</html> -->
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Web Chat</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 10; }
+      #chat { height: 80px; overflow-y: auto; border: 1px solid #ccc; margin-bottom: 5px; }
+      .msg { margin: 2px 0; }
+      .fromApp { color: blue; }
+      .fromWeb { color: green; }
+    </style>
+  </head>
+  <body>
+    <div id="chat"></div>
+    <input id="msgInput" type="text" placeholder="Type from Web..." />
+    <button onclick="sendMessage()">Send</button>
+
+    <script>
+      const chatBox = document.getElementById('chat');
+      const msgInput = document.getElementById('msgInput');
+
+      function addMessage(sender, text) {
+        const div = document.createElement('div');
+        div.className = 'msg ' + (sender === 'App' ? 'fromApp' : 'fromWeb');
+        div.innerText = `${sender}: ${text}`;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      // Send from Web → App
+      function sendMessage() {
+        const text = msgInput.value;
+        if (text && window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(text);
+          addMessage('Web', text);
+          msgInput.value = '';
+        }
+      }
+
+      // Receive from App → Web
+      document.addEventListener('message', (event) => {
+        addMessage('App', event.data);
+      });
+    </script>
+  </body>
+</html>
+
+
+
