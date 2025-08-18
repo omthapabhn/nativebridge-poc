@@ -14,13 +14,13 @@ export default function ChatScreen() {
   const [appMessage, setAppMessage] = useState('');
   const [messages, setMessages] = useState([]);
 
-  // Handle message from Web
+  // Handle message from Web -> App
   const handleWebMessage = event => {
     const msg = event.nativeEvent.data;
     setMessages(prev => [...prev, {sender: 'Web', text: msg}]);
   };
 
-  // Send message to Web
+  // Send message from App -> Web
   const sendToWeb = () => {
     if (appMessage.trim()) {
       setMessages(prev => [...prev, {sender: 'App', text: appMessage}]);

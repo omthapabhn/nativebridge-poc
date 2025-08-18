@@ -28,7 +28,7 @@
         chatBox.scrollTop = chatBox.scrollHeight;
       }
 
-      // Send from Web → App
+      // Send message from Web → App
       function sendMessage() {
         const text = msgInput.value;
         if (text && window.ReactNativeWebView) {
@@ -38,7 +38,7 @@
         }
       }
 
-      // Receive from App → Web
+      // Handle message from App → Web
       document.addEventListener('message', (event) => {
         addMessage('App', event.data);
       });
